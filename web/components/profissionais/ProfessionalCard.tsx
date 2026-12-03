@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, MapPin, MessageSquare, Calendar, Flag, Star } from 'lucide-react';
+import { ShieldCheck, MapPin, MessageSquare, Calendar, Flag, Star, Heart } from 'lucide-react';
 import { Professional } from '../../types/professional';
 import { formatarMediaNotas } from '../../types/avaliacoes';
 import { VerifiedBadge, WeeklyRuler } from './TrustSeals';
@@ -27,6 +27,12 @@ export interface ProfessionalCardProps {
   onReportProfessional?: (professional: Professional) => void;
   /** Rota para a tela de agendamento do profissional (issue #79). */
   scheduleHref?: string;
+  /** Indica se o profissional está salvo nos favoritos do cliente autenticado. */
+  isFavorite?: boolean;
+  /** Indica se há requisição em andamento para favoritar/desfavoritar. */
+  isFavoritePending?: boolean;
+  /** Alterna o estado de favorito do profissional. */
+  onToggleFavorite?: (professionalId: number) => void;
 }
 
 export const ProfessionalCard: React.FC<ProfessionalCardProps> = ({
@@ -39,6 +45,9 @@ export const ProfessionalCard: React.FC<ProfessionalCardProps> = ({
   ratingSummary,
   onReportProfessional,
   scheduleHref,
+  isFavorite = false,
+  isFavoritePending = false,
+  onToggleFavorite,
 }) => {
   // Iniciais do nome para o avatar caso não haja foto
   const getInitials = (name: string) => {
@@ -136,6 +145,36 @@ export const ProfessionalCard: React.FC<ProfessionalCardProps> = ({
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(professional.id);
+                }}
+                disabled={isFavoritePending}
+                aria-pressed={isFavorite}
+                aria-label={
+                  isFavorite
+                    ? `Remover ${professional.name} dos favoritos`
+                    : `Adicionar ${professional.name} aos favoritos`
+                }
+                title={
+                  isFavorite
+                    ? 'Remover dos favoritos'
+                    : 'Salvar nos favoritos'
+                }
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
+                  isFavorite
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                    : 'border-rental-border bg-rental-surface text-rental-muted hover:border-rose-500/40 hover:text-rose-500'
+                }`}
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`}
+                />
+              </button>
+            )}
             {onViewReviews && (
               <button
                 type="button"

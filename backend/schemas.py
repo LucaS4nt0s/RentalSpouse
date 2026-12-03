@@ -2124,3 +2124,17 @@ class ProfissionalAvaliacoesResumoRead(BaseModel):
     total_avaliacoes: int = Field(0, ge=0)
     distribuicao: AvaliacaoDistribuicaoRead
     items: List[AvaliacaoPublicRead] = Field(default_factory=list)
+
+
+class FavoritoClienteRead(BaseModel):
+    """Profissional favoritado pelo cliente autenticado."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    cliente_id: int
+    professional_id: int
+    professional_name: Optional[str] = None
+    professional_city: Optional[str] = None
+    professional_state: Optional[str] = None
+    criado_em: datetime
