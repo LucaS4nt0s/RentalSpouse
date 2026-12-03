@@ -827,3 +827,45 @@ class Avaliacao(Base):
     professional = relationship("Professional")
     agendamento = relationship("Agendamento")
     orcamento = relationship("Orcamento")
+
+
+class FavoritoCliente(Base):
+    """
+    Profissionais favoritados por um cliente autenticado para contratação recorrente.
+
+    Garante no máximo um vínculo por par `(cliente_id, professional_id)` via
+    `UniqueConstraint`, com remoção em cascata caso o cliente ou profissional
+    seja removido.
+    """
+
+    __tablename__ = "favoritos_cliente"
+    __table_args__ = (
+        UniqueConstraint(
+            "cliente_id",
+            "professional_id",
+            name="uq_favoritos_cliente_profissional",
+        ),
+        Index("ix_favoritos_cliente_criado", "cliente_id", "criado_em"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    cliente_id = Column(
+        Integer,
+        ForeignKey("clientes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    professional_id = Column(
+        Integer,
+        ForeignKey("professionals.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    criado_em = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
+
+    cliente = relationship("Cliente")
+    professional = relationship("Professional")

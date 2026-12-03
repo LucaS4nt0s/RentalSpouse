@@ -2,9 +2,10 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useFavoritos } from '../../hooks/useFavoritos';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { useProfessionalsSearch } from '../../hooks/useProfessionalsSearch';
 import { SearchHeader } from '../../components/profissionais/SearchHeader';
@@ -81,17 +82,34 @@ function ProfissionaisSearchContent() {
     orderBy,
   });
 
+  // Favoritos do cliente autenticado
+  const {
+    ehCliente,
+    favoritosIds,
+    pendentesIds,
+    erroFavoritos,
+    totalFavoritos,
+    toggleFavorito,
+  } = useFavoritos();
+  const [onlyFavorites, setOnlyFavorites] = useState<boolean>(false);
+
   // Paginação progressiva sob demanda (LoadMoreControl - PRD §3.1)
   const [visibleCount, setVisibleCount] = useState<number>(12);
 
   useEffect(() => {
     setVisibleCount(12);
-  }, [specialty, city, state, debouncedSearch, radius, orderBy]);
+  }, [specialty, city, state, debouncedSearch, radius, orderBy, onlyFavorites]);
 
   const handleClearAll = () => {
     setSearchInput('');
+    setOnlyFavorites(false);
     clearFilters();
   };
+
+  const displayedData = onlyFavorites
+    ? data.filter((prof) => favoritosIds.has(prof.id))
+    : data;
+  const displayedEmpty = isEmpty || (onlyFavorites && displayedData.length === 0);
 
   const activeFilters: ActiveFilter[] = [
     q && { key: 'q', label: `"${q}"`, onRemove: () => { setSearchInput(''); setQ(''); } },
@@ -183,6 +201,28 @@ function ProfissionaisSearchContent() {
 
         <ActiveFilterChips filters={activeFilters} />
 
+        {/* Filtro rápido de Favoritos (apenas para clientes autenticados) */}
+        {ehCliente && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setOnlyFavorites((prev) => !prev)}
+              aria-pressed={onlyFavorites}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                onlyFavorites
+                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  : 'border-rental-border bg-rental-surface text-rental-muted hover:border-rose-500/40 hover:text-rose-500'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`} />
+              <span>Somente favoritos ({totalFavoritos})</span>
+            </button>
+            {erroFavoritos && (
+              <span className="text-xs text-[var(--rs-error)]">{erroFavoritos}</span>
+            )}
+          </div>
+        )}
+
         {/* Banner de Busca Inteligente / Sugestão de Aproximação (Estilo YouTube / Spotify) */}
         {!isLoading && !error && searchInput.trim() && detectedSuggestion && (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl border border-rental-primary/30 bg-rental-primary/5 p-4 text-xs sm:text-sm animate-fadeIn">
@@ -224,7 +264,7 @@ function ProfissionaisSearchContent() {
               onRetry={retry}
               isRetrying={isRetrying}
             />
-          ) : isEmpty ? (
+          ) : displayedEmpty ? (
             /* Estado 3: Empty State (Zero registros encontrados) */
             <SearchEmptyState
               onClearFilters={handleClearAll}
@@ -234,7 +274,7 @@ function ProfissionaisSearchContent() {
             /* Estado 3: Sucesso com Registros */
             <div className="space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {data.slice(0, visibleCount).map((prof) => (
+                {displayedData.slice(0, visibleCount).map((prof) => (
                   <ProfessionalCard
                     key={prof.id}
                     professional={prof}
@@ -246,6 +286,9 @@ function ProfissionaisSearchContent() {
                     ratingSummary={ratingsCache[prof.id]}
                     onReportProfessional={handleOpenReportModal}
                     scheduleHref={`/profissionais/${prof.id}/agendar`}
+                    isFavorite={favoritosIds.has(prof.id)}
+                    isFavoritePending={pendentesIds.has(prof.id)}
+                    onToggleFavorite={ehCliente ? toggleFavorito : undefined}
                   />
                 ))}
               </div>

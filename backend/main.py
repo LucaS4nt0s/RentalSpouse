@@ -18,6 +18,7 @@ from routes.admin_moderation import router as admin_moderation_router
 from routes.admins import router as admins_router
 from routes.agendamentos import router as agendamentos_router
 from routes.avaliacoes import router as avaliacoes_router
+from routes.favoritos import router as favoritos_router
 from routes.auth import conta_router, router as auth_router
 from routes.clientes import router as clientes_router
 from routes.denuncias import (
@@ -330,4 +331,6 @@ app.include_router(agendamentos_router)
 app.include_router(pagamentos_router)
 # Avaliações e comentários de profissionais (issues #19 e #21).
 app.include_router(avaliacoes_router)
+# Profissionais favoritos do cliente autenticado.
+app.include_router(favoritos_router)
 

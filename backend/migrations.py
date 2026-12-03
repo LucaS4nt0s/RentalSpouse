@@ -254,6 +254,20 @@ def migrate_avaliacoes_tables(engine: Engine) -> None:
     models.Base.metadata.create_all(bind=engine, tables=[tabela])
 
 
+def migrate_favoritos_table(engine: Engine) -> None:
+    """
+    Garante a criação idempotente da tabela `favoritos_cliente` em bancos já
+    inicializados, preservando volumes existentes.
+    """
+    inspector = inspect(engine)
+    tabela = models.FavoritoCliente.__table__
+    if inspector.has_table(tabela.name):
+        return
+
+    logger.info("Migração RentalSpouse: criando tabela '%s'...", tabela.name)
+    models.Base.metadata.create_all(bind=engine, tables=[tabela])
+
+
 def migrate_denuncias_table(engine: Engine) -> None:
     """
     Adiciona idempotentemente as colunas de decisão da moderação na tabela
@@ -326,5 +340,6 @@ def run_all_migrations(engine: Engine, session_factory: Callable[[], Session]) -
     migrate_agenda_tables(engine)
     migrate_pagamentos_table(engine)
     migrate_avaliacoes_tables(engine)
+    migrate_favoritos_table(engine)
     migrate_denuncias_table(engine)
     backfill_normalized_fields(session_factory)
